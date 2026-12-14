@@ -24,9 +24,7 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024          # unggah template re
 ALLOWED = [s.strip().lower().lstrip(".") for s in
            os.environ.get("ALLOWED_SERVERS", "zahironline.com,zahirerp.com").split(",") if s.strip()]
 core.CLIENT_B64 = (core.CLIENT_B64 or "").strip()
-# Client situs go.zahironline.com (ZahirOnline-GO): client_id sama dengan bawaan, secret beda satu digit.
-# Sama seperti repo zahir-report: login mencoba GO dulu, lalu bawaan, bila Zahir membalas 401.
-GO_CLIENT_B64 = "NjljYjNlYTMxN2EzMmM0ZTYxNDNlNjY1ZmRiMjBiMTQ6MTEyNmQ1MWQyZTkwZjg="
+# Login mencoba client bulan ini lalu bulan sebelum/sesudahnya (lihat core.client_candidates), bila Zahir membalas 401.
 CLIENT_FROM_ENV = bool((os.environ.get("ZAHIR_CLIENT_B64") or "").strip())
 CLIENTS = {}                                                  # client khusus per host: env ZAHIR_CLIENT_<HOST>
 for k, v in os.environ.items():
@@ -196,7 +194,7 @@ def companies_full(tok, proto, host, clients, me=None):
 
 def client_list(host):
     own = CLIENTS.get(host.split(":")[0].lower())           # client khusus host dari env: dipakai apa adanya
-    return [own] if own else list(dict.fromkeys([GO_CLIENT_B64, core.CLIENT_B64]))
+    return [own] if own else list(dict.fromkeys([core.CLIENT_B64] + core.client_candidates()))
 
 
 def user_of(me):

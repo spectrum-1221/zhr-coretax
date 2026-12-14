@@ -617,7 +617,26 @@ SERVER = "go.zahironline.com"
 BASE = "https://" + SERVER
 # Header "client" = base64(client_id:client_secret) milik aplikasi web go.zahironline.com (ZahirOnline-GO).
 # Ini rahasia aplikasi: jangan bagikan exe ke luar tim internal.
-CLIENT_B64 = os.environ.get("ZAHIR_CLIENT_B64") or "NjljYjNlYTMxN2EzMmM0ZTYxNDNlNjY1ZmRiMjBiMTQ6MTAyNmQ1MWQyZTkwZjg="
+# Zahir Online mengganti secret client tiap bulan: 4 digit = MMYY (Desember 2026 -> "1226", Oktober 2026 -> "1026").
+CLIENT_ID_HEX = "69cb3ea317a32c4e6143e665fdb20b14"
+CLIENT_SECRET_TAIL = "d51d2e90f8"
+
+
+def client_candidates(today=None):
+    """Kode client untuk bulan ini (WIB), lalu bulan sebelum dan sesudahnya (jaga-jaga saat pergantian bulan)."""
+    now = today or dt.datetime.now(dt.timezone(dt.timedelta(hours=7)))
+    out = []
+    for delta in (0, -1, 1):
+        y, m = now.year, now.month + delta
+        if m == 0: y, m = y - 1, 12
+        if m == 13: y, m = y + 1, 1
+        secret = f"{m:02d}{y % 100:02d}{CLIENT_SECRET_TAIL}"
+        out.append(base64.b64encode(f"{CLIENT_ID_HEX}:{secret}".encode()).decode())
+    return out
+
+
+# Bisa dipaksa lewat env ZAHIR_CLIENT_B64; default = kode bulan ini.
+CLIENT_B64 = os.environ.get("ZAHIR_CLIENT_B64") or client_candidates()[0]
 
 
 def _find_key(o, key):
